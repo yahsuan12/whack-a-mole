@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>草地打地鼠</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;padding:16px;background:radial-gradient(ellipse at top,#f5f7cf,#a9d68d);color:#193c2c;font:16px system-ui,sans-serif}main{width:min(100%,410px);padding:clamp(14px,4vw,25px);background:#fffbed;border-radius:28px;box-shadow:0 16px 40px #315b3840;text-align:center}h1{margin:6px 0;font-size:2rem}.tag{color:#436644;font-size:.8rem;letter-spacing:.18em;font-weight:800}p{margin:8px 0 14px}dl{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 8px}dl div{background:#edf1d7;border-radius:12px;padding:7px 0}dt{font-size:.8rem}dd{margin:0;font-weight:900;font-size:1.35rem;font-variant-numeric:tabular-nums}progress{width:100%;height:10px;accent-color:#2d6b45;display:block}#grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px;background:#83ba69;border-radius:18px;margin:12px 0}button{font:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:focus-visible{outline:3px solid #a74913;outline-offset:3px}.hole{height:clamp(54px,19vw,86px);padding:0;border:0;border-radius:50%;background:#304e29;box-shadow:inset 0 7px #293f21,0 4px #67944f;color:#fff;font-size:clamp(24px,8vw,40px);font-weight:900}.hole.up{background:#ffe59c;box-shadow:0 4px #aa7934}.hole.hit{background:#dcf9a8;color:#234e35;font-size:1.4rem}.action{padding:11px 24px;min-height:44px;background:#256245;color:white;border:0;border-radius:999px;font-weight:800}#result{font-weight:800;min-height:1.5em}
+</style>
+<main><span class="tag">30 秒草地挑戰</span><h1>草地打地鼠</h1><p>看到地鼠就點！打中 +1，點空不扣分。</p>
+<dl><div><dt>剩餘秒數</dt><dd id="time">30</dd></div><div><dt>關卡</dt><dd id="level">1</dd></div><div><dt>分數</dt><dd id="score">0</dd></div></dl>
+<progress id="bar" aria-label="剩餘時間" max="30000" value="30000"></progress><div id="grid" aria-label="九宮格"></div><p id="result" role="status">每 10 秒升一級，地鼠會越躲越快。</p><button id="start" class="action">開始遊戲</button></main>
+<script>
+const config={duration:30000,stage:10000,show:[1050,750,480],pause:[300,235,160],mole:'🐹',hit:'+1',intro:'每 10 秒升一級，地鼠會越躲越快。',playing:'地鼠出現就點！',retry:'再玩一次',final:n=>'時間到！總分：'+n+' 分'};
+const el=id=>document.getElementById(id);
+const cells=Array.from({length:9},(_,i)=>{const b=document.createElement('button');b.type='button';b.className='hole';b.setAttribute('aria-label','洞口 '+(i+1));b.addEventListener('click',()=>hit(i));el('grid').append(b);return b});
+let active=false,target=-1,last=-1,score=0,end=0,shot,ticker;
+function clearBoard(){target=-1;cells.forEach((b,i)=>{b.textContent='';b.className='hole';b.setAttribute('aria-label','洞口 '+(i+1))})}
+function stage(now){return Math.min(config.show.length-1,Math.floor((config.duration-Math.max(0,end-now))/config.stage))}
+function tick(){const now=performance.now(),left=Math.max(0,end-now);el('time').textContent=Math.ceil(left/1000);el('bar').value=left;el('level').textContent=stage(now)+1;if(!left)finish()}
+function spawn(){if(!active)return;const now=performance.now();if(now>=end){tick();return}const l=stage(now);clearBoard();let n=Math.floor(Math.random()*(last<0?9:8));if(last>=0&&n>=last)n++;last=target=n;const b=cells[n];b.className='hole up';b.textContent=config.mole;b.setAttribute('aria-label','地鼠在洞口 '+(n+1));shot=setTimeout(()=>{clearBoard();shot=setTimeout(spawn,config.pause[l])},config.show[l])}
+function hit(i){if(!active)return;if(performance.now()>=end){tick();return}if(i!==target)return;target=-1;el('score').textContent=++score;cells[i].className='hole hit';cells[i].textContent=config.hit;cells[i].setAttribute('aria-label','命中洞口 '+(i+1));clearTimeout(shot);shot=setTimeout(spawn,config.pause[stage(performance.now())])}
+function finish(){active=false;clearInterval(ticker);clearTimeout(shot);clearBoard();el('result').textContent=config.final(score);el('start').textContent=config.retry;el('start').disabled=false}
+el('start').addEventListener('click',()=>{if(active)return;active=true;score=0;last=-1;end=performance.now()+config.duration;el('start').disabled=true;el('score').textContent=0;el('result').textContent=config.playing;tick();spawn();ticker=setInterval(tick,40)});
+</script></html>
